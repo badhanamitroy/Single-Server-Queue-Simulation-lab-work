@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulation LAB 1 — Single Server Queue</title>
+  <style>
+    :root{
+      --bg0:#f6f8fc; --txt:#0b1220; --muted:#667085;
+      --line:#e6ebf2; --soft:#f2f5fb;
+      --primary:#2563eb; --primary2:#1d4ed8;
+      --ok:#16a34a; --warn:#f59e0b;
+      --shadow: 0 18px 45px rgba(2,6,23,.08);
+      --shadow2: 0 8px 18px rgba(2,6,23,.06);
+      --radius:18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:var(--sans); color:var(--txt);
+      background:
+        radial-gradient(1100px 420px at 15% -10%, rgba(37,99,235,.18), transparent 55%),
+        radial-gradient(900px 420px at 85% -10%, rgba(22,163,74,.14), transparent 55%),
+        linear-gradient(180deg, var(--bg0), #fff);
+    }
+    .wrap{max-width:1220px;margin:0 auto;padding:26px 16px 44px}
+    header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+    .titleRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    h1{margin:0;font-size:22px;letter-spacing:-.02em}
+    .badge{
+      display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border-radius:999px;
+      background:rgba(37,99,235,.10);border:1px solid rgba(37,99,235,.20);
+      font-size:12px;color:#1e3a8a;font-weight:900;
+    }
+    .subtitle{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.35;max-width:720px}
+    .top-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .btn{
+      border:1px solid var(--line); background:#fff; padding:10px 12px; border-radius:14px;
+      cursor:pointer; font-weight:900; font-size:13px; color:#0b1220;
+      display:inline-flex; align-items:center; gap:8px; transition:.15s; box-shadow: var(--shadow2);
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn:disabled{opacity:.55; cursor:not-allowed; transform:none}
+    .btn.primary{
+      background:linear-gradient(180deg, var(--primary), var(--primary2));
+      color:#fff; border-color:transparent; box-shadow: 0 18px 36px rgba(37,99,235,.22);
+    }
+    .btn.danger{border-color:#fecdd3; background:#fff1f2; color:#9f1239}
+
+    .grid{display:grid;grid-template-columns:1fr;gap:16px}
+    @media(min-width: 980px){ .grid{grid-template-columns: 360px 1fr} }
+
+    .card{
+      background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+      box-shadow: var(--shadow);overflow:hidden;
+    }
+    .card .hd{padding:16px 16px 12px;border-bottom:1px solid var(--line);
+      background: radial-gradient(900px 160px at 15% 0%, rgba(37,99,235,.09), transparent 55%), #fff;
+    }
+    .card .hd .title{font-size:15px;font-weight:1000;margin:0}
+    .card .hd .desc{margin-top:6px;color:var(--muted);font-size:12.5px;line-height:1.35}
+    .card .bd{padding:16px}
+
+    .kpiGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .kpiCard{
+      border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#fff,#fbfcff);
+      padding:14px;box-shadow: 0 10px 22px rgba(2,6,23,.05);
+    }
+    .kpiLabel{font-size:12px;color:var(--muted);font-weight:900}
+    .kpiValue{margin-top:8px;font-size:22px;font-weight:1000;letter-spacing:-.02em}
+    .kpiHint{margin-top:6px;font-size:12px;color:#475569}
+
+    .tabs{display:flex;gap:8px;margin-bottom:12px}
+    .tab{
+      padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:#fff;
+      cursor:pointer;font-weight:1000;font-size:13px;color:#334155;box-shadow:var(--shadow2);
+    }
+    .tab.active{background:var(--soft);border-color:#dbe5ff;color:#0b1220}
+
+    .tablewrap{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;box-shadow: 0 10px 24px rgba(2,6,23,.05)}
+    .scroll{max-height:430px;overflow:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    thead th{
+      position:sticky;top:0;background:#fff;text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);
+      font-size:12px;color:#475569;white-space:nowrap;
+    }
+    tbody td{padding:11px 10px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
+    tbody tr:last-child td{border-bottom:none}
+    .wt-warn{
+      display:inline-block;padding:5px 10px;border-radius:999px;border:1px solid rgba(245,158,11,.35);
+      background:rgba(245,158,11,.10);color:#92400e;font-weight:1000;
+    }
+
+    .bar{margin-top:10px;height:12px;background:#eef2ff;border-radius:999px;border:1px solid #e5e7eb;overflow:hidden}
+    .bar > div{height:100%;width:0%;border-radius:999px;transition:width .25s ease}
+    .bar.wait > div{background:linear-gradient(90deg, rgba(245,158,11,.95), rgba(217,119,6,.95))}
+    .bar.idle > div{background:linear-gradient(90deg, rgba(22,163,74,.95), rgba(21,128,61,.95))}
+
+    .formula{
+      margin-top:12px;border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px;
+      box-shadow: 0 10px 22px rgba(2,6,23,.05);
+    }
+    .formula pre{
+      margin:0;font-family:var(--mono);font-size:12.2px;color:#0b1220;
+      background:#f8fafc;border:1px solid #e5e7eb;border-radius:16px;padding:12px;white-space:pre-wrap;line-height:1.45;
+    }
+
+    .tag{
+      display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:1000;
+      border:1px solid var(--line);background:var(--soft);color:#0b1220;
+    }
+    .tag.ok{background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.25);color:#14532d}
+    .tag.warn{background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.30);color:#7c2d12}
+
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="titleRow">
+        <h1>Single-Server Queue</h1>
+        <!-- <span class="badge">Single-Server Queue</span> -->
+      </div>
+      <div class="subtitle">
+        Minimal version that matches to Single-Server Queue — random values are auto-generated (no user inputs).
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn primary" id="addBtn">Add Customer (Auto Random)</button>
+      <button class="btn" id="exportCsv" disabled>Export CSV</button>
+      <button class="btn" id="downloadSummary" disabled>Download Summary .txt</button>
+      <button class="btn danger" id="resetBtn" disabled>Reset</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Left: KPI / summary -->
+    <div class="card">
+      <div class="hd">
+        <div class="title">Server Dashboard</div>
+        <div class="desc">Calculated exactly like your C++ “Server Summary”.</div>
+      </div>
+      <div class="bd">
+        <div class="kpiGrid">
+          <div class="kpiCard">
+            <div class="kpiLabel">Customers</div>
+            <div class="kpiValue" id="kCustomers">0</div>
+            <div class="kpiHint">Total customers (N).</div>
+          </div>
+          <div class="kpiCard">
+            <div class="kpiLabel">Run time</div>
+            <div class="kpiValue" id="kRun">0</div>
+            <div class="kpiHint">Last TSE (Total run time).</div>
+          </div>
+          <div class="kpiCard">
+            <div class="kpiLabel">Avg waiting time</div>
+            <div class="kpiValue" id="kAvgWait">0.000</div>
+            <div class="kpiHint">(Total wait / N).</div>
+          </div>
+          <div class="kpiCard">
+            <div class="kpiLabel">Avg time in system</div>
+            <div class="kpiValue" id="kAvgSys">0.000</div>
+            <div class="kpiHint">(Total TSS / N).</div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="kpiCard" style="padding:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div style="font-weight:1000">Probability customer waits</div>
+            <span class="tag" id="tWait">0.0%</span>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:4px">(Customers who wait / N)</div>
+          <div class="bar wait"><div id="bWait"></div></div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="kpiCard" style="padding:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div style="font-weight:1000">Probability server idle</div>
+            <span class="tag" id="tIdle">0.0%</span>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:4px">(Total idle / Total run time)</div>
+          <div class="bar idle"><div id="bIdle"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Table -->
+    <div class="card">
+      <div class="hd">
+        <div class="title">Results</div>
+        <div class="desc">Customer table computed row-by-row like your C++ output.</div>
+      </div>
+      <div class="bd">
+        <div class="tabs">
+          <button class="tab active" id="tabTable">Customer table</button>
+          <button class="tab" id="tabRules">Rules</button>
+        </div>
+
+        <div id="panelTable">
+          <div class="tablewrap">
+            <div class="scroll">
+              <table>
+                <thead>
+                <tr>
+                  <th>CSL</th><th>RAT</th><th>IAT</th><th>AT</th><th>RST</th><th>ST</th>
+                  <th>TSB</th><th>WT</th><th>TSE</th><th>TSS</th><th>ITS</th>
+                </tr>
+                </thead>
+                <tbody id="tbody">
+                  <tr>
+                    <td colspan="11" style="padding:28px 10px;">
+                      <div style="text-align:center;">
+                        <div style="font-weight:1000;">No customers yet</div>
+                        <div class="muted" style="margin-top:6px;">Click “Add Customer (Auto Random)” to simulate.</div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:10px">
+            Note: RAT is “-” for Customer 1. For others, RAT is auto-generated 1–1000; RST is auto-generated 1–100.
+          </div>
+        </div>
+
+        <div id="panelRules" style="display:none">
+          <div class="kpiCard">
+            <div style="font-weight:1000;margin-bottom:8px">Mappings (same as your C++ code)</div>
+            <div class="muted" style="font-size:13px;line-height:1.55">
+              <b>RAT (1–1000) → IAT</b>: 1–125→1, 126–250→2, 251–375→3, 376–500→4, 501–625→5, 626–750→6, 751–875→7, 876–1000→8. <br/><br/>
+              <b>RST (1–100) → ST</b>: 1–10→1, 11–30→2, 31–60→3, 61–85→4, 86–95→5, 96–100→6. <br/><br/>
+              <b>AT</b> cumulative. <b>TSB</b> = AT (first), else max(AT, prev TSE). <b>WT</b>=TSB−AT. <b>TSE</b>=TSB+ST. <b>TSS</b>=TSE−AT. <b>ITS</b>=AT (first), else max(0, AT−prev TSE).
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ======= Random helpers =======
+  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  // ======= Mapping functions (same as C++ logic) =======
+  function mapIAT(randAT){
+    if(randAT === -1) return 0; // first customer
+    if(randAT <= 125) return 1;
+    if(randAT <= 250) return 2;
+    if(randAT <= 375) return 3;
+    if(randAT <= 500) return 4;
+    if(randAT <= 625) return 5;
+    if(randAT <= 750) return 6;
+    if(randAT <= 875) return 7;
+    return 8; // <=1000
+  }
+
+  function mapST(randST){
+    if(randST <= 0) return 0; // parity with your code (won't happen with 1..100)
+    if(randST <= 10) return 1;
+    if(randST <= 30) return 2;
+    if(randST <= 60) return 3;
+    if(randST <= 85) return 4;
+    if(randST <= 95) return 5;
+    return 6; // <=100
+  }
+
+  // ======= State (same columns as your vectors) =======
+  const rows = [];
+
+  // ======= Elements =======
+  const addBtn = document.getElementById("addBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const exportCsvBtn = document.getElementById("exportCsv");
+  const downloadSummaryBtn = document.getElementById("downloadSummary");
+
+  const tbody = document.getElementById("tbody");
+
+  const kCustomers = document.getElementById("kCustomers");
+  const kRun = document.getElementById("kRun");
+  const kAvgWait = document.getElementById("kAvgWait");
+  const kAvgSys = document.getElementById("kAvgSys");
+
+  const tWait = document.getElementById("tWait");
+  const tIdle = document.getElementById("tIdle");
+  const bWait = document.getElementById("bWait");
+  const bIdle = document.getElementById("bIdle");
+
+  const consoleBox = document.getElementById("consoleBox");
+  const healthTag = document.getElementById("healthTag");
+
+  // Tabs
+  const tabTable = document.getElementById("tabTable");
+  const tabRules = document.getElementById("tabRules");
+  const panelTable = document.getElementById("panelTable");
+  const panelRules = document.getElementById("panelRules");
+
+  // ======= CSV + download =======
+  function downloadText(filename, text, mime="text/plain;charset=utf-8"){
+    const blob = new Blob([text], {type:mime});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function toCSV(){
+    const headers = ["CSL","RAT","IAT","AT","RST","ST","TSB","WT","TSE","TSS","ITS"];
+    const lines = [headers.join(",")];
+    for(const r of rows){
+      lines.push([r.csl, r.ratDisplay, r.iat, r.at, r.rst, r.st, r.tsb, r.wt, r.tse, r.tss, r.its]
+        .map(v => (typeof v === "string" ? `"${String(v).replaceAll('"','""')}"` : v))
+        .join(","));
+    }
+    return lines.join("\n");
+  }
+
+  // ======= Add a customer (auto random) =======
+  function addCustomer(){
+    const csl = rows.length + 1;
+
+    // Random values (your new requirement)
+    const rat = (csl === 1) ? -1 : randInt(1, 1000);
+    const rst = randInt(1, 100);
+
+    const iat = (csl === 1) ? 0 : mapIAT(rat);
+    const st  = mapST(rst);
+
+    const prevAT = rows.length ? rows[rows.length - 1].at : 0;
+    const prevTSE = rows.length ? rows[rows.length - 1].tse : 0;
+
+    const at = prevAT + iat;
+    const tsb = (csl === 1) ? at : Math.max(at, prevTSE);
+    const wt = tsb - at;
+    const tse = tsb + st;
+    const tss = tse - at;
+    const its = (csl === 1) ? at : Math.max(0, at - prevTSE);
+
+    rows.push({
+      csl,
+      rat,
+      ratDisplay: (csl === 1) ? "-" : String(rat),
+      iat,
+      at,
+      rst,
+      st,
+      tsb,
+      wt,
+      tse,
+      tss,
+      its
+    });
+
+    renderAll();
+  }
+
+  // ======= Summary (exactly like your C++ code) =======
+  function computeSummary(){
+    const N = rows.length;
+
+    const total_wait_time = rows.reduce((a,r)=>a+r.wt,0);
+    const waiters = rows.filter(r => r.wt > 0);
+    const customers_waited = waiters.length;
+    const total_wait_time_waiters = waiters.reduce((a,r)=>a+r.wt,0);
+
+    const total_idle_time = rows.reduce((a,r)=>a+r.its,0);
+    const total_run_time = N ? rows[N-1].tse : 0;
+
+    const total_service_time = rows.reduce((a,r)=>a+r.st,0);
+    const sum_iat = rows.reduce((a,r)=>a+r.iat,0);
+    const total_time_in_system = rows.reduce((a,r)=>a+r.tss,0);
+
+    const avg_wait_all = N ? total_wait_time / N : 0;
+    const prob_wait = N ? customers_waited / N : 0;
+    const prob_wait_pct = prob_wait * 100;
+
+    const prob_idle = total_run_time > 0 ? total_idle_time / total_run_time : 0;
+    const prob_idle_pct = prob_idle * 100;
+
+    const avg_service = N ? total_service_time / N : 0;
+
+    const denom_arrivals = Math.max(0, N-1);
+    const avg_iat = denom_arrivals > 0 ? sum_iat / denom_arrivals : 0;
+
+    const avg_wait_waiters = customers_waited > 0 ? total_wait_time_waiters / customers_waited : 0;
+    const avg_time_in_system = N ? total_time_in_system / N : 0;
+
+    return {
+      N,
+      total_wait_time,
+      customers_waited,
+      total_wait_time_waiters,
+      total_idle_time,
+      total_run_time,
+      total_service_time,
+      sum_iat,
+      denom_arrivals,
+      total_time_in_system,
+      avg_wait_all,
+      prob_wait,
+      prob_wait_pct,
+      prob_idle,
+      prob_idle_pct,
+      avg_service,
+      avg_iat,
+      avg_wait_waiters,
+      avg_time_in_system
+    };
+  }
+
+  // ======= Render =======
+  function renderTable(){
+    if(rows.length === 0){
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="11" style="padding:28px 10px;">
+            <div style="text-align:center;">
+              <div style="font-weight:1000;">No customers yet</div>
+              <div class="muted" style="margin-top:6px;">Click “Add Customer (Auto Random)” to simulate.</div>
+            </div>
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = "";
+    for(const r of rows){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><b>${r.csl}</b></td>
+        <td>${r.ratDisplay}</td>
+        <td>${r.iat}</td>
+        <td>${r.at}</td>
+        <td>${r.rst}</td>
+        <td>${r.st}</td>
+        <td>${r.tsb}</td>
+        <td>${r.wt > 0 ? `<span class="wt-warn">${r.wt}</span>` : r.wt}</td>
+        <td>${r.tse}</td>
+        <td>${r.tss}</td>
+        <td>${r.its}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function renderDashboard(){
+    const s = computeSummary();
+
+    // buttons
+    const hasRows = rows.length > 0;
+    resetBtn.disabled = !hasRows;
+    exportCsvBtn.disabled = !hasRows;
+    downloadSummaryBtn.disabled = !hasRows;
+
+    // KPIs
+    kCustomers.textContent = s.N;
+    kRun.textContent = s.total_run_time;
+    kAvgWait.textContent = s.avg_wait_all.toFixed(3);
+    kAvgSys.textContent = s.avg_time_in_system.toFixed(3);
+
+    // meters
+    const waitPct = Math.max(0, Math.min(100, s.prob_wait_pct));
+    const idlePct = Math.max(0, Math.min(100, s.prob_idle_pct));
+    tWait.textContent = waitPct.toFixed(1) + "%";
+    tIdle.textContent = idlePct.toFixed(1) + "%";
+    bWait.style.width = waitPct + "%";
+    bIdle.style.width = idlePct + "%";
+
+    // health tag (simple)
+    if(s.N === 0){
+      healthTag.className = "tag";
+      healthTag.textContent = "—";
+    }else if(waitPct <= 30){
+      healthTag.className = "tag ok";
+      healthTag.textContent = "Healthy";
+    }else{
+      healthTag.className = "tag warn";
+      healthTag.textContent = "Waiting";
+    }
+
+    consoleBox.textContent = makeConsoleText(s);
+  }
+
+  function renderAll(){
+    renderTable();
+    renderDashboard();
+  }
+
+  // ======= Events =======
+  addBtn.addEventListener("click", addCustomer);
+
+  resetBtn.addEventListener("click", () => {
+    if(!confirm("Reset all customers?")) return;
+    rows.length = 0;
+    renderAll();
+  });
+
+  exportCsvBtn.addEventListener("click", () => {
+    downloadText("simulation_lab_1.csv", toCSV(), "text/csv;charset=utf-8");
+  });
+
+  downloadSummaryBtn.addEventListener("click", () => {
+    const s = computeSummary();
+    downloadText("server_summary.txt", makeConsoleText(s));
+  });
+
+  // Tabs
+  tabTable.addEventListener("click", () => {
+    tabTable.classList.add("active");
+    tabRules.classList.remove("active");
+    panelTable.style.display = "";
+    panelRules.style.display = "none";
+  });
+  tabRules.addEventListener("click", () => {
+    tabRules.classList.add("active");
+    tabTable.classList.remove("active");
+    panelRules.style.display = "";
+    panelTable.style.display = "none";
+  });
+
+  // init
+  renderAll();
+</script>
+</body>
+</html>
